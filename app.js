@@ -1,0 +1,64 @@
+const express = require('express');
+const app = express();
+require('dotenv').config({file: String('.env')});
+const mailer = require('./nodemailer.js');
+
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE");
+  next();
+});
+
+/** @jsdoc
+ * @api {post} /send-message/ Send email message
+ * @apiName Send email message
+ * @apiGroup Email
+ * @apiVersion 1.0.0
+ * @apiDescription Send email message
+ * @apiParam {String} template - Email template
+ * @apiParam {String} engine - Engine for template
+ * @apiParam {String} sender - Email sender
+ * @apiParam {String} sendCopy - Email copy
+ * @apiParam {String} replyTo - Email replyTo
+ * @apiParam {String} to - Email recipient
+ * @apiParam {String} subject - Email subject
+ * @apiParam {String} text - Email text
+ * @apiParam {String} lang - Email language
+ * @apiParam {Object} transport - Email transport
+ * @apiParam {Object} params - Params for render
+ * @apiSuccess {Object} data - Send email result
+ * @apiError {Object} error - Error object
+ * @apiError {Number} code - Error code
+ */
+app.post('/send-message/', (req, res) => {
+  const template = String(req.body.template || "");
+  const engine = String(req.body.engine || "");
+  const sender = String(req.body.sender || "");
+  const sendCopy = String(req.body.sendCopy || "");
+  const replyTo = String(req.body.replyTo || "");
+  const to = String(req.body.to || "");
+  const subject = String(req.body.subject || "");
+  const text = String(req.body.text || "");
+  const lang = String(req.body.lang || "");
+  const transport = req.body.transport || {};
+  const params = req.body.params || {};
+  return mailer.sendTemplate(
+    {template, engine, sender, sendCopy, replyTo, transport},
+    {to, subject, text, lang, params}
+  )
+    .then(sendResult => {
+      console.log("Send email:", sendResult);
+      return res.status(200).json({data: sendResult});
+    })
+    .catch(err => {
+      return res.status(500).json({error: err, code: 500});
+    });
+});
+
+app.use((req, res) => {
+  res.status(404).json({error: "Method on 'email service' not found", code: 404});
+});
+
+app.listen(process.env.MAILLER_PORT || 3014);
+console.log("Started email service on port: ", process.env.MAILLER_PORT || 3014);
+

@@ -1,0 +1,14 @@
+const i18n = require("./core");
+
+module.exports = (locale, defaultLang) => {
+  return {
+    LANG: locale,
+    _t(key, params) {
+      const txt = i18n.__({phrase: key, locale: locale}, params) || i18n.__({phrase: key, locale: defaultLang}, params);
+      if (!txt) {
+        console.error("[CRITICAL ERROR] Translation not found,", locale, '-', key);
+      }
+      return txt;
+    }
+  }
+}
