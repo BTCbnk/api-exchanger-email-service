@@ -51,7 +51,9 @@ app.post('/send-message/', (req, res) => {
       return res.status(200).json({data: sendResult});
     })
     .catch(err => {
-      return res.status(500).json({error: err, code: 500});
+      if (err && err.message)
+        return res.status(500).json({error: err.message, code: 500});
+      return res.status(500).json({error: "Server error. (emailSendMessage)", code: 500});
     });
 });
 
