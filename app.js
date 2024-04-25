@@ -33,6 +33,7 @@ app.use((req, res, next) => {
  * @apiError {Number} code - Error code
  */
 app.post('/send-message/', (req, res) => {
+  if(!req.body) return res.status(400).json({error: "Params not found.", code: 400});
   const template = String(req.body.template || "");
   const engine = String(req.body.engine || "");
   const sender = String(req.body.sender || "");
