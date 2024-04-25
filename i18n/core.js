@@ -23,7 +23,6 @@ setInterval(() => {
 
 module.exports = {
   __({phrase, locale}, params) {
-    if (!locale) locale = 'en';
     if (!translates[locale]) {
       return;
     }
