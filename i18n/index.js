@@ -7,7 +7,7 @@ module.exports = (locale, defaultLang) => {
     LANG: locale,
     _t(key, params) {
       const txt = i18n.__({phrase: key, locale: locale}, params) || i18n.__({phrase: key, locale: defaultLang}, params) || key;
-      if (!txt) {
+      if (!txt || txt === key) {
         console.error("[CRITICAL ERROR] Translation not found,", locale, '-', key);
       }
       return txt;
