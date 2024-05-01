@@ -23,7 +23,7 @@ setInterval(() => {
 
 module.exports = {
   __({phrase, locale}, params) {
-    if (!translates[locale]) {
+    if (!translates[locale] || !translates[locale][phrase]) {
       return;
     }
     let result = translates[locale][phrase];
