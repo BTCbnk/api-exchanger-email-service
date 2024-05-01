@@ -37,6 +37,7 @@ app.post('/send-message/', (req, res) => {
   const template = String(req.body.template || "");
   const engine = String(req.body.engine || "");
   const sender = String(req.body.sender || "");
+  const momentModule = String(req.body.moment || "moment");
   const sendCopy = String(req.body.sendCopy || "");
   const replyTo = String(req.body.replyTo || "");
   const to = String(req.body.to || "");
@@ -46,7 +47,7 @@ app.post('/send-message/', (req, res) => {
   const transport = req.body.transport || {};
   const params = req.body.params || {};
   return mailer.sendTemplate(
-    {template, engine, sender, sendCopy, replyTo, transport},
+    {template, engine, momentModule, sender, sendCopy, replyTo, transport},
     {to, subject, text, lang, params}
   )
     .then(sendResult => {

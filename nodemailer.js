@@ -2,20 +2,22 @@ const nodemailer = require('nodemailer');
 const ejs = require('ejs');
 const handlebars = require('handlebars');
 const moment = require('moment');
+const momentTimezone = require('moment-timezone');
 const I18N = require('./i18n');
 
-const renderTemplate = async ({template, engine, params, lang}) => {
+const renderTemplate = async ({template, engine, momentModule, params, lang}) => {
   if (!template) return "";
   const t = I18N(lang || "en")
   engine = String(engine || "ejs");
   if (!params) params = {};
+
 
   if (engine === "ejs") {
     params.settings = undefined;
     return ejs
       .render(template, {
         ...params,
-        moment: moment,
+        moment: (momentModule === "moment-timezone") ? momentTimezone : moment,
         t: t._t
       }, {
         async: true
@@ -27,7 +29,7 @@ const renderTemplate = async ({template, engine, params, lang}) => {
   }
 }
 
-const sendTemplate = async ({template, engine, sender, sendCopy, replyTo, transport},
+const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, replyTo, transport},
                             {to, subject, text, lang, params}) => {
   if (!transport || !transport.auth) {
     return Promise.reject({message: "SMTP setup incorrect please check object mailer:auth."})
@@ -41,6 +43,7 @@ const sendTemplate = async ({template, engine, sender, sendCopy, replyTo, transp
   const html = await renderTemplate({
     engine,
     template,
+    momentModule,
     params,
     lang
   });
