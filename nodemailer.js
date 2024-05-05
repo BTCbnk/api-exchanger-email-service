@@ -2,17 +2,40 @@ const nodemailer = require('nodemailer');
 const ejs = require('ejs');
 const handlebars = require('handlebars');
 const moment = require('moment');
+const mjml = require('mjml');
 const momentTimezone = require('moment-timezone');
 const I18N = require('./i18n');
 
+
+handlebars.registerHelper("$t", function (key, option) {
+  const t = I18N(this.LANG)
+  return t._t(key, option.hash);
+});
+handlebars.registerHelper("$moment", function (date, option) {
+  let dateValue = momentTimezone(date);
+  if (option.hash.tz)
+    dateValue = dateValue.tz(option.hash.tz);
+  if (option.hash.utc)
+    dateValue = dateValue.utc();
+  if (option.hash.add)
+    dateValue = dateValue.add(...option.hash.add.split(" "));
+  if (option.hash.format)
+    dateValue = dateValue.format(option.hash.format);
+  return dateValue;
+});
+
 const renderTemplate = async ({template, engine, momentModule, params, lang}) => {
   if (!template) return "";
-  const t = I18N(lang || "en")
   engine = String(engine || "ejs");
   if (!params) params = {};
 
+  if (engine === "handlebars") {
+    params.LANG = lang || "en";
+    return handlebars.compile(template)(params);
+  }
 
   if (engine === "ejs") {
+    const t = I18N(lang || "en")
     params.settings = undefined;
     return ejs
       .render(template, {
@@ -38,15 +61,20 @@ const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, r
   engine = String(engine || "");
   sendCopy = String(sendCopy || "");
   replyTo = String(replyTo || "");
-  const transporter = nodemailer.createTransport(transport);
 
-  const html = await renderTemplate({
+  // Render .ejs or handlebars template
+  let html = template ? await renderTemplate({
     engine,
     template,
     momentModule,
     params,
     lang
-  });
+  }) : "";
+
+  // Build MJML template (if MJML tags are present)
+  if (html.includes("<mjml>") && html.includes("</mjml>") && html.includes("<mj-body>")) {
+    html = mjml(html, {keepComments: false, minify: true}).html;
+  }
 
   const mailOptions = {
     from: sender || transport.auth.user,
@@ -57,6 +85,8 @@ const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, r
     text: String(text),
     html: String(html || text)
   };
+  // Send Email with nodemailer
+  const transporter = nodemailer.createTransport(transport);
   return transporter
     .sendMail(mailOptions)
     .catch(error => {
