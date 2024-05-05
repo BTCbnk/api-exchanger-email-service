@@ -72,7 +72,7 @@ const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, r
   }) : "";
 
   // Build MJML template (if MJML tags are present)
-  if (html.includes("<mjml>") && html.includes("</mjml>") && html.includes("<mj-body>")) {
+  if (html.includes("<mjml>") && html.includes("</mjml>")) {
     html = mjml(html, {keepComments: false, minify: true}).html;
   }
 
