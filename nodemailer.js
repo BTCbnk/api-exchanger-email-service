@@ -7,6 +7,9 @@ const momentTimezone = require('moment-timezone');
 const I18N = require('./i18n');
 
 
+handlebars.registerHelper('ifEquals', function(arg1, arg2, options) {
+  return (arg1 === arg2) ? options.fn(this) : options.inverse(this);
+});
 handlebars.registerHelper("concat", function (...args) {
   args.pop(); // Remove the last argument which is the options object
   return args.join('');
