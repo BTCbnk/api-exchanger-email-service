@@ -7,6 +7,10 @@ const momentTimezone = require('moment-timezone');
 const I18N = require('./i18n');
 
 
+handlebars.registerHelper("concat", function (...args) {
+  args.pop(); // Remove the last argument which is the options object
+  return args.join('');
+});
 handlebars.registerHelper("$t", function (key, option) {
   const t = I18N(this.LANG)
   return t._t(key, option.hash);
