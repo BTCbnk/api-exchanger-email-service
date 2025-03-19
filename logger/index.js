@@ -34,15 +34,15 @@ if (process.env.NODE_ENV !== 'development' && ToBoolean(process.env.LOGS_PLAINTE
 }
 
 process.on('uncaughtException', (err, promise) => {
-  logger.error('[CRITICAL] Syntax error:', {message: err.message, code: err.code, stack: err.stack});
+  logger.error(util.format('[CRITICAL] Syntax error:', {message: err.message, code: err.code, stack: err.stack}));
   process.exit(1);
 });
 process.on('unhandledRejection', (reason, promise) => {
-  logger.error('[CRITICAL] Unhandled promise rejection:', {
+  logger.error(util.format('[CRITICAL] Unhandled promise rejection:', {
     message: reason.message,
     code: reason.code,
     stack: reason.stack
-  });
+  }));
   // process.exit(1);
 });
 module.exports = logger;
