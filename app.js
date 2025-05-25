@@ -34,7 +34,7 @@ app.use((req, res, next) => {
  * @apiError {Number} code - Error code
  */
 app.post('/send-message/', (req, res) => {
-  if(!req.body) return res.status(400).json({error: "Params not found.", code: 400});
+  if (!req.body) return res.status(400).json({error: "Params not found.", code: 400});
   const template = String(req.body.template || "");
   const engine = String(req.body.engine || "");
   const sender = String(req.body.sender || "");
@@ -65,7 +65,10 @@ app.post('/send-message/', (req, res) => {
 app.use((req, res) => {
   res.status(404).json({error: "Method on 'email service' not found", code: 404});
 });
-
-app.listen(process.env.MAILLER_PORT || 3014);
-console.log("Started email service on port: ", process.env.MAILLER_PORT || 3014);
-
+const pkgVersion = require('./package.json').version;
+const server = app.listen(process.env.MAILLER_PORT || 3014, '0.0.0.0', (error) => {
+  if (error) {
+    throw error
+  }
+  console.log(`Started email service on: ${server.address().address}:${server.address().port} / Application: v${pkgVersion} / Engine: ${process.release.name} ${process.version}`);
+});

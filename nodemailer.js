@@ -83,6 +83,7 @@ const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, r
     html = mjml(html, {keepComments: false}).html;
   }
 
+  if(!transport.proxy) transport.proxy = undefined;
   const mailOptions = {
     from: sender || transport.auth.user,
     to: String(to),
