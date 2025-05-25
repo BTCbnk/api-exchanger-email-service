@@ -7,7 +7,7 @@ const momentTimezone = require('moment-timezone');
 const I18N = require('./i18n');
 
 
-handlebars.registerHelper('ifEquals', function(arg1, arg2, options) {
+handlebars.registerHelper('ifEquals', function (arg1, arg2, options) {
   return (arg1 === arg2) ? options.fn(this) : options.inverse(this);
 });
 handlebars.registerHelper("concat", function (...args) {
@@ -83,7 +83,7 @@ const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, r
     html = mjml(html, {keepComments: false}).html;
   }
 
-  if(!transport.proxy) transport.proxy = undefined;
+  if (!transport.proxy) transport.proxy = undefined;
   const mailOptions = {
     from: sender || transport.auth.user,
     to: String(to),
@@ -95,13 +95,17 @@ const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, r
   };
   // Send Email with nodemailer
   const transporter = nodemailer.createTransport(transport);
-  if(transport.proxy && transport.proxy.startsWith("socks"))
+  if (transport.proxy && transport.proxy.startsWith("socks"))
     transporter.set("proxy_socks_module", require("socks"));
-
+  console.log(`{SMTP} -> Sending... Mail to: ${to} subject: ${subject}`)
   return transporter
     .sendMail(mailOptions)
+    .then(info => {
+      console.log(`{SMTP} -> Message sent to ${to} subject: ${subject} MessageId: ${info.messageId}`);
+      return info;
+    })
     .catch(error => {
-      console.error('{SMTP} -> Error sendTemplate mail sendMail:', error);
+      console.error(`{SMTP} -> Error sendTemplate mail to: ${to} subject: ${subject}`, error);
       return Promise.reject({message: "Server error send mail"});
     });
 };
