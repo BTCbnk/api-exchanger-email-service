@@ -1,3 +1,10 @@
+const path = require('node:path');
+if (!process.permission || process.permission.has('child'))
+  console.error("[CRITICAL SECURITY ISSUE] Child process is not allowed.");
+if (process.permission && process.permission.has && !process.permission.has('fs.read', path.normalize(__dirname + '/'))) {
+  console.error(`Permission denied for read file ${path.normalize(__dirname + '/')}`);
+  throw new Error(`Permission denied for read file ${path.normalize(__dirname + '/')}`);
+}
 require("./logger")
 const express = require('express');
 const app = express();

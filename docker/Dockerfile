@@ -11,4 +11,4 @@ RUN npm ci --omit=dev
 # Copy application files
 COPY --chown=node . .
 # Start application
-CMD [ "node", "app.js" ]
+CMD [ "node", "--permission", "--allow-fs-read=./", "app.js" ]
