@@ -59,7 +59,6 @@ app.post('/send-message/', (req, res) => {
     {to, subject, text, lang, params}
   )
     .then(sendResult => {
-      console.log("Send email:", sendResult);
       return res.status(200).json({data: sendResult});
     })
     .catch(err => {

@@ -101,7 +101,7 @@ const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, r
   return transporter
     .sendMail(mailOptions)
     .then(info => {
-      console.log(`{SMTP} -> Message sent to ${to} subject: ${subject} MessageId: ${info.messageId}`);
+      console.log(`{SMTP} -> Message sent to ${to} subject: ${subject}:`, info);
       return info;
     })
     .catch(error => {
