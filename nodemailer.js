@@ -95,6 +95,9 @@ const sendTemplate = async ({template, engine, momentModule, sender, sendCopy, r
   };
   // Send Email with nodemailer
   const transporter = nodemailer.createTransport(transport);
+  if(transport.proxy && transport.proxy.startsWith("socks"))
+    transporter.set("proxy_socks_module", require("socks"));
+
   return transporter
     .sendMail(mailOptions)
     .catch(error => {
