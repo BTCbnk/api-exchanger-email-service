@@ -1,34 +1,71 @@
-build-api:
-  stage: build
-  image: boxexchanger/kaniko
-  script:
-    - docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY <<<$CI_REGISTRY_PASSWORD
-    - docker run -v /home/gitlab-runner/.docker/config.json:/kaniko/.docker/config.json
-      -v $PWD:/build gcr.io/kaniko-project/executor:v1.19.2
-      --dockerfile "/build/docker/Dockerfile"
-      --context "/build"
-      --cache=true
-      --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_SLUG}"
-  interruptible: true
-  tags:
-    - api-v1
+workflow:
   rules:
-    - if: '$ARM == null && $RUNNER_LEGACY == null'
+    - if: $CI_PIPELINE_SOURCE != 'merge_request_event'
 
-legacy-build-api:
+stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_BUILDKIT: 1
+
+.default_rules: &default_rules
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "staging"'
+
+.staging_rules: &staging_rules
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "staging"'
+
+.prod_rules: &prod_rules
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"'
+
+build_and_push:
   stage: build
   image: docker:latest
-  variables:
-    DOCKER_DRIVER: overlay2
   services:
-    - name: docker:25.0.3-dind
-      alias: docker
+    - docker:dind
+  <<: *default_rules
   script:
-    - docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY <<<$CI_REGISTRY_PASSWORD
-    - docker build --pull -f docker/Dockerfile -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+    - docker build -f docker/Dockerfile -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA .
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
-  interruptible: true
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+    - |
+      if [[ "$CI_COMMIT_BRANCH" == "main" || "$CI_COMMIT_BRANCH" == "master" ]]; then
+        docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG $CI_REGISTRY_IMAGE:latest
+        docker push $CI_REGISTRY_IMAGE:latest
+      fi
+
+deploy_to_staging:
+  stage: deploy
+  image: docker:latest
   tags:
-    - legacy-api-v1
-  rules:
-    - if: '$ARM == null && $RUNNER_LEGACY != null'
+    - stage-deploy
+  <<: *staging_rules
+  variables:
+    APP_PATCH: "/home/runner/api_server"
+    DEPLOY_SERVICE: "exchanger-email-service"
+  script:
+    - cd $APP_PATCH
+    - echo "Deploying $DEPLOY_SERVICE from $APP_PATCH"
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker compose pull $DEPLOY_SERVICE
+    - docker compose up -d $DEPLOY_SERVICE
+
+deploy_to_production:
+  stage: deploy
+  image: docker:latest
+  <<: *prod_rules
+  tags:
+    - prod-deploy
+  variables:
+    APP_PATCH: "/home/runner/api_server"
+    DEPLOY_SERVICE: "exchanger-email-service"
+  script:
+    - cd $APP_PATCH
+    - echo "Deploying $DEPLOY_SERVICE from $APP_PATCH"
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker compose pull $DEPLOY_SERVICE
+    - docker compose up -d $DEPLOY_SERVICE
